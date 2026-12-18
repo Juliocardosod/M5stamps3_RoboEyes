@@ -1,79 +1,64 @@
-> [!IMPORTANT]
-> **A new major version of RoboEyes is in development.**
-> The internal architecture has changed significantly, so pull requests are paused for the next few weeks. Bug reports and ideas are still welcome as issues. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+# RoboEyes — Julio Cardoso's fork
 
+This is my fork of [RoboEyes by FluxGarage](https://github.com/FluxGarage/RoboEyes), an Arduino library for drawing and animating eyes on Adafruit GFX compatible displays. I have kept the original library and organized this repository around my adaptation: it contains one example, for the **M5StampS3 with the ST7789 display from the original M5Cardputer**.
 
-# FluxGarage RoboEyes Library
+The firmware combines RoboEyes animations with Wi-Fi and BLE activity, NTP time, weather from Open-Meteo, and the M5StampS3's built-in RGB LED.
 
-Draws smoothly animated robot eyes on OLED displays, using the Adafruit GFX library. Robot eye shapes are configurable in terms of width, height, border radius and space between. Several different mood expressions (happy, tired, angry, default) and animations (autoblinker, idle, laughing, confused) are available. All state changes have smooth transitions and thus, complex animation sequences are easily feasible.
+[Repository: Juliocardosod/RoboEyes](https://github.com/Juliocardosod/RoboEyes)
 
-Developing this library was the first step of a larger project: the creation of my own DIY robot from the design perspective. Check out the [FluxGarage Youtube Channel](https://www.youtube.com/@FluxGarage).
+## M5Cardputer adaptation
 
+The example is in [`examples/ESP32S3_Cardputer_RoboEyes`](examples/ESP32S3_Cardputer_RoboEyes/).
 
-## Watch the Demo and Getting Started Videos on Youtube
+- Renders the eyes to a 240 × 135 RGB framebuffer and transfers complete frames to the ST7789 display.
+- Uses the original Cardputer v1.0 FPC/FLaT connection to the M5StampS3.
+- Chooses expressions based on local time, weather, nearby Wi-Fi networks, and BLE devices.
+- Shows the time, temperature, rain probability, Wi-Fi/BLE counts, and current mood along the bottom of the display.
+- Uses the StampS3's RGB LED to indicate Wi-Fi connection and mood.
+- Keeps animating and changing expressions without internet access; NTP and weather need Wi-Fi.
 
-[![#1 - Smoothly Animated Robot Eyes on OLED Displays with the Robo Eyes Library](https://img.youtube.com/vi/ibSaDEkfUOI/0.jpg)](https://www.youtube.com/watch?v=ibSaDEkfUOI)
-[![#2 - Getting Started With the Free Robo Eyes Arduino Library](https://img.youtube.com/vi/WtLWc5zzrmI/0.jpg)](https://www.youtube.com/watch?v=WtLWc5zzrmI)
+The [example README](examples/ESP32S3_Cardputer_RoboEyes/README.md) has the reference pinout and setup instructions.
 
+| Display signal | StampS3 GPIO |
+| --- | ---: |
+| SCLK | 36 |
+| MOSI | 35 |
+| CS | 37 |
+| DC | 34 |
+| RST | 33 |
+| Backlight | 38 |
+| RGB LED | 21 |
 
-## Installation
+## Build the example
 
-1. Open the Arduino IDE
-2. Go to **Sketch → Include Library → Manage Libraries…**
-3. Search for **"FluxGarage RoboEyes"**
-4. Click **Install**
+Install [PlatformIO](https://platformio.org/install), clone this repository, and run the following commands from the clone's root directory. You can also open `examples/ESP32S3_Cardputer_RoboEyes` in VS Code with the PlatformIO extension.
 
-After installation, the example sketches can be found under  
-**File → Examples → FluxGarage RoboEyes**.
+1. Enter the example directory and create the local network configuration:
 
+   ```sh
+   cd examples/ESP32S3_Cardputer_RoboEyes
+   cp src/secrets.h.example src/secrets.h
+   ```
 
-## Functions
+2. Edit `src/secrets.h` and fill in the `WIFI_NETWORKS` array. This file is ignored by Git so credentials are not committed. The default location is São Paulo, Brazil; you can also change the latitude, longitude, and UTC offset in this file.
+3. Build, upload to the board, and open the serial monitor:
 
-### General
-- **begin()** _(screen-width, screen-height, max framerate)_
-- **update()** _update eyes drawings in the main loop, limited by max framerate as defined in begin()_
-- **drawEyes()** _same as update(), but without the framerate limitation_
-- **setDisplayColors()** _(uint8_t background, uint8_t main)_
--> background: background and overlays, choose 0 for monochrome displays and 0x00 for grayscale displays such as SSD1322
--> main: drawings, choose 1 for monochrome displays and 0x0F for grayscale displays such as SSD1322 (0x0F = maximum brightness)
-  
-### Define Eye Shapes, all values in pixels
-- **setWidth()** _(byte leftEye, byte rightEye)_
-- **setHeight()** _(byte leftEye, byte rightEye)_
-- **setBorderradius()** _(byte leftEye, byte rightEye)_
-- **setSpacebetween()** _(int space) -> can also be negative_
-- **setCyclops()** _(bool ON/OFF) -> if turned ON, robot has only on eye_
+   ```sh
+   pio run
+   pio run --target upload
+   pio device monitor
+   ```
 
-### Define Face Expressions (Mood, Curiosity, Eye-Position, Open/Close)
-- **setMood()** _mood expression, can be TIRED, ANGRY, HAPPY, DEFAULT_
-- **setPosition()** _cardinal directions, can be N, NE, E, SE, S, SW, W, NW, DEFAULT (default = horizontally and vertically centered)_
-- **setCuriosity()** _(bool ON/OFF) -> when turned on, height of the outer eyes increases when moving to the very left or very right_
-- **setSweat()** _(bool ON/OFF) -> when turned on, animated sweat drops appear in the upper screen area_
-- **open()** _open both eyes -> open(1,0) opens left eye only_
-- **close()** _close both eyes -> close(1,0) closes left eye only_
+The PlatformIO environment and dependencies are declared in `platformio.ini`. The sketch uses HTTPS to fetch data from Open-Meteo, but currently does not validate the server's TLS certificate.
 
-### Set Horizontal and/or Vertical Flicker
-Alternately displaces the eyes in the defined amplitude in pixels:
-- **setHFlicker()** _(bool ON/OFF, byte amplitude)_
-- **setVFlicker()** _(bool ON/OFF, byte amplitude)_
+## RoboEyes demo
 
-### Play Prebuilt Oneshot Animations
-- **anim_confused()** _confused -> eyes shaking left and right_
-- **anim_laugh()** _laughing -> eyes shaking up and down_
-- **blink()** _close and open both eyes_
-- **blink(0,1)** _close and open right eye_
+The video below demonstrates the original RoboEyes project. This repository describes the M5StampS3 and Cardputer adaptation.
 
-### Macro Animators
-Blinks both eyes randomly:
-- **setAutoblinker()** _(bool ON/OFF, int interval, int variation) -> turn on/off, set interval between each blink in full seconds, set range for additional random interval variation in full seconds_
+[![RoboEyes library demo](https://img.youtube.com/vi/ibSaDEkfUOI/0.jpg)](https://www.youtube.com/watch?v=ibSaDEkfUOI)
 
-Repositions both eyes randomly:
-- **setIdleMode()** _(bool ON/OFF, int interval, int variation) -> turn on/off, set interval between each eye repositioning in full seconds, set range for additional random interval variation in full seconds_
+## Credits and license
 
-### Further (Inofficial) Resources by Other Users
-- micropython-roboeyes by mchobby: https://github.com/mchobby/micropython-roboeyes
-- RoboEyes Micropython Edition by Youssef Tech: https://github.com/yousseftechdev/RoboEyes-Micropython
-- RoboEyes for TFT displays by Youssef Tech: https://github.com/yousseftechdev/RoboEyesTFT
-- MQTT control system by teletoby-swctv: https://github.com/teletoby-swctv/FluxGarage-RoboEyes-MQTT
+The original RoboEyes library was created by Dennis Hoelscher / FluxGarage. This fork retains the original credits and license file. See [LICENSE.txt](LICENSE.txt), which contains the **GNU General Public License v3.0 (GPL-3.0)**.
 
-
+Because the inherited library code is licensed under GPL-3.0, this repository does not identify that code as MIT licensed. The Cardputer example is distributed as part of this project under the license in `LICENSE.txt`. Third-party libraries used to build the example retain their own licenses.
